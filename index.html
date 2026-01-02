@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Anaesthesia Receipt</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- OFFLINE READY (manifest will be added later) -->
+<link rel="manifest" href="manifest.json">
+
+<style>
+body{
+  font-family: Arial, Helvetica, sans-serif;
+  background:#f4f6f9;
+  margin:0;
+  padding:10px;
+}
+.card{
+  background:#fff;
+  padding:14px;
+  border-radius:10px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.15);
+  margin-bottom:14px;
+}
+h2,h3{text-align:center;margin:6px 0}
+label{font-weight:bold;display:block;margin-top:8px}
+input{
+  width:100%;
+  padding:8px;
+  margin-top:4px;
+  border-radius:6px;
+  border:1px solid #ccc;
+  font-size:14px;
+}
+button{
+  width:100%;
+  padding:10px;
+  margin-top:10px;
+  border:none;
+  border-radius:8px;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.generate{background:#198754;color:#fff}
+.print{background:#0d6efd;color:#fff}
+.whatsapp{background:#25D366;color:#fff}
+
+@media print{
+  body{background:#fff}
+  button{display:none}
+}
+</style>
+</head>
+
+<body>
+
+<!-- INPUT -->
+<div class="card">
+  <h3>Receipt Entry</h3>
+
+  <label>Hospital Name</label>
+  <input id="hospital" value="ABC Hospital">
+
+  <label>Hospital Address</label>
+  <input id="address" value="Kolhapur, Maharashtra">
+
+  <label>Patient Name</label>
+  <input id="patient">
+
+  <label>Age</label>
+  <input id="age">
+
+  <label>Sex</label>
+  <input id="sex">
+
+  <label>Amount (₹)</label>
+  <input id="amount" type="number">
+
+  <button class="generate" onclick="generateReceipt()">Generate Receipt</button>
+</div>
+
+<!-- RECEIPT -->
+<div class="card" id="receiptCard" style="display:none">
+  <div id="receiptArea">
+
+    <h2 id="r_hospital"></h2>
+    <p style="text-align:center;font-size:12px" id="r_address"></p>
+    <hr>
+
+    <p><b>Receipt No:</b> <span id="r_no"></span></p>
+    <p><b>Date:</b> <span id="r_date"></span></p>
+
+    <p><b>Patient:</b> <span id="r_patient"></span></p>
+    <p><b>Age / Sex:</b> <span id="r_age"></span> / <span id="r_sex"></span></p>
+
+    <hr>
+
+    <p><b>Amount:</b> ₹ <span id="r_amount"></span></p>
+    <p><b>Amount in Words:</b> <span id="r_words"></span></p>
+
+    <p style="text-align:center;font-size:11px;margin-top:20px">
+      Computer generated receipt
+    </p>
+
+  </div>
+
+  <button class="print" onclick="printReceipt()">🖨️ Print / Save as PDF</button>
+  <button class="whatsapp" onclick="shareWhatsApp()">📲 Share WhatsApp</button>
+</div>
+
+<script>
+/* ===== RECEIPT NUMBER (OFFLINE SAFE) ===== */
+function nextReceipt(){
+  let n = localStorage.getItem("receiptNo");
+  n = n ? parseInt(n)+1 : 1001;
+  localStorage.setItem("receiptNo", n);
+  return "R-" + n;
+}
+
+/* ===== NUMBER TO WORDS (INR) ===== */
+function numberToWords(num){
+  const a=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine",
+  "Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen",
+  "Eighteen","Nineteen"];
+  const b=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+
+  function w(n){
+    if(n<20) return a[n];
+    if(n<100) return b[Math.floor(n/10)]+" "+a[n%10];
+    if(n<1000) return a[Math.floor(n/100)]+" Hundred "+w(n%100);
+    if(n<100000) return w(Math.floor(n/1000))+" Thousand "+w(n%1000);
+    if(n<10000000) return w(Math.floor(n/100000))+" Lakh "+w(n%100000);
+    return w(Math.floor(n/10000000))+" Crore "+w(n%10000000);
+  }
+  return w(num).trim()+" Rupees Only";
+}
+
+/* ===== GENERATE RECEIPT ===== */
+function generateReceipt(){
+  const amt = parseInt(amount.value||0);
+
+  r_hospital.innerText = hospital.value;
+  r_address.innerText = address.value;
+  r_patient.innerText = patient.value;
+  r_age.innerText = age.value;
+  r_sex.innerText = sex.value;
+  r_amount.innerText = amt;
+  r_words.innerText = numberToWords(amt);
+  r_date.innerText = new Date().toLocaleDateString();
+  r_no.innerText = nextReceipt();
+
+  receiptCard.style.display="block";
+}
+
+/* ===== PRINT ===== */
+function printReceipt(){
+  const r = receiptArea.innerHTML;
+  const o = document.body.innerHTML;
+  document.body.innerHTML = r;
+  window.print();
+  document.body.innerHTML = o;
+  location.reload();
+}
+
+/* ===== WHATSAPP (ONLINE ONLY) ===== */
+function shareWhatsApp(){
+  const msg =
+    "Receipt "+r_no.innerText+
+    "\nPatient: "+r_patient.innerText+
+    "\nAmount: ₹"+r_amount.innerText;
+  window.open("https://wa.me/?text="+encodeURIComponent(msg));
+}
+
+/* ===== OFFLINE HOOK (SAFE – FILE WILL BE ADDED LATER) ===== */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+  });
+}
+</script>
+
+</body>
+</html>
